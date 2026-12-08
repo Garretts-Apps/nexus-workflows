@@ -10,6 +10,8 @@ on:
 permissions:
   contents: read
 
+# cargo-audit and pip-audit are pinned to the versions current when this
+# example was last updated (0.23.0 and 2.10.1). Bump them by hand.
 jobs:
   audit:
     strategy:
@@ -23,14 +25,14 @@ jobs:
           - id: cargo
             os: ubuntu-latest
             check: test -f Cargo.lock
-            run: cargo install cargo-audit --locked && cargo audit
+            run: cargo install cargo-audit --version 0.23.0 --locked && cargo audit
           - id: pip
             os: ubuntu-latest
             check: test -f requirements.txt || test -f pyproject.toml
-            run: pip install pip-audit && pip-audit
+            run: pip install pip-audit==2.10.1 && pip-audit
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: ${{ matrix.id }}
         shell: bash
         run: |

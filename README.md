@@ -47,7 +47,7 @@ Or copy by hand. Names must match on disk.
 
 A project folder (`.buildwithnexus/`, `.claude/`) works too, once the harness trusts the project.
 
-buildwithnexus already bundles `/test`, `/handoff`, `/changelog`, `/design-pass` and `/deslop`, plus the `distinctive-design` and `deslop` skills (main, after 0.21.0). A file of the same name in your commands folder replaces the bundled one. bwn's own `/commit`, `/review`, `/pr` and `/debug` answer before any file, so the kit's versions of those run headless only: `bwn run '/commit'`.
+buildwithnexus already bundles `/test`, `/handoff`, `/changelog`, `/design-pass` and `/deslop`, plus the `distinctive-design` and `deslop` skills (bundled since 0.22.0). A file of the same name in your commands folder replaces the bundled one. bwn's own `/commit`, `/review`, `/pr` and `/debug` answer before any file, so the kit's versions of those run headless only: `bwn run '/commit'`.
 
 Hooks: see `hooks/README.md`.
 
