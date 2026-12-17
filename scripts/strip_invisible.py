@@ -58,7 +58,7 @@ def main():
     if not is_write(payload):
         sys.exit(0)  # after a read, leave the file alone
     ti = payload.get("tool_input") or {}
-    fp = ti.get("file_path") or ti.get("path")
+    fp = ti.get("file_path") or ti.get("notebook_path") or ti.get("path")
     if not fp:
         sys.exit(0)
     cwd = Path(payload.get("cwd") or os.getcwd())

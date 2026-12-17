@@ -1,6 +1,6 @@
 # Hook examples (opt-in)
 
-Nothing here runs until you wire it into your harness's settings. buildwithnexus reads hooks from `~/.buildwithnexus/settings.json` or a trusted project's `.buildwithnexus/settings.json`; the `.claude/` layout reads `.claude/settings.json`. Both take the matcher names below (`Bash`, `Write`, `Edit`), and bwn maps them onto its own tools.
+Nothing here runs until you wire it into your harness's settings. buildwithnexus reads hooks from `~/.buildwithnexus/settings.json` or a trusted project's `.buildwithnexus/settings.json`; the `.claude/` layout reads `.claude/settings.json`. Both take the matcher names below (`Bash`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`), and bwn maps them onto its own tools.
 
 ## buildwithnexus: one command
 

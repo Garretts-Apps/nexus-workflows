@@ -92,6 +92,27 @@ class GuardWrites(unittest.TestCase):
                 self.assertEqual(code, want)
 
 
+    def test_notebook_path_is_guarded(self):
+        code, _ = hook("guard_writes.py", {"cwd": "/home/u/p", "tool_name": "NotebookEdit",
+                                            "tool_input": {"notebook_path": "/etc/x.ipynb"}})
+        self.assertEqual(code, 2)
+        code, _ = hook("guard_writes.py", {"cwd": "/home/u/p", "tool_name": "NotebookEdit",
+                                            "tool_input": {"notebook_path": "/home/u/p/x.ipynb"}})
+        self.assertEqual(code, 0)
+
+
+class ExampleSettings(unittest.TestCase):
+    def test_write_matchers_cover_every_write_tool(self):
+        settings = json.loads((SCRIPTS.parent / "hooks" / "settings.example.json").read_text(encoding="utf-8"))
+        for event, script in (("PreToolUse", "guard_writes.py"), ("PostToolUse", "strip_invisible.py")):
+            matchers = [e["matcher"] for e in settings["hooks"][event]
+                        if any(script in h["command"] for h in e["hooks"])]
+            with self.subTest(script=script):
+                self.assertEqual(len(matchers), 1)
+                for tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+                    self.assertIn(tool, matchers[0].split("|"))
+
+
 class ScreenPrompt(unittest.TestCase):
     def test_key_shapes_are_stopped(self):
         key = "gh" + "p_" + "a" * 30
@@ -145,6 +166,14 @@ class StripInvisible(unittest.TestCase):
         text = " ".join([family, heart_fire, persian, hindi]) + "\n"
         got = self.run_on((text + "fo" + zwj + "o" + zwsp + "\n").encode("utf-8"))
         self.assertEqual(got, (text + "foo\n").encode("utf-8"))
+
+    def test_notebook_path_is_scrubbed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "n.ipynb"
+            target.write_text('{"cells": ["x' + chr(0x200B) + '"]}\n', encoding="utf-8")
+            hook("strip_invisible.py", {"cwd": tmp, "tool_name": "NotebookEdit",
+                                        "tool_input": {"notebook_path": "n.ipynb"}})
+            self.assertEqual(target.read_text(encoding="utf-8"), '{"cells": ["x"]}\n')
 
     def test_leaves_files_alone_after_a_read(self):
         with tempfile.TemporaryDirectory() as tmp:
