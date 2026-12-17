@@ -45,7 +45,7 @@ NAMES = [
     "OpenCode", "Gemini CLI", "Cline", "Continue.dev",
 ]
 # Files that list the banned words on purpose.
-VOICE_EXEMPT = {"VOICE.md", "scripts/check_kit.py", "tests/test_check_kit.py"}
+VOICE_EXEMPT = {"VOICE.md", "scripts/check_kit.py"}
 
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 

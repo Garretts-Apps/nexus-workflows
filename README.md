@@ -60,7 +60,7 @@ From the kit root, or point them at any tree:
 - `python3 scripts/measure_entropy.py --report .` for big files, repeated blocks and churn.
 - `python3 scripts/lint_blocks.py <file.md>` for command blocks someone will paste: each must end with `# expect: <text>`. `/rehearse` takes it from there.
 
-The scanners report and exit 0. A clean tree prints nothing, which is the most enthusiasm they've got.
+`scan_slop.py`, `scan_secrets.py` and `measure_entropy.py` report and exit 0 unless you pass `--ci` (the first two). `scripts/lint_blocks.py` exits 1 when a block breaks its rule, so it can gate CI as it is. A clean tree prints nothing, which is the most enthusiasm they've got.
 
 ## Checking the kit
 
