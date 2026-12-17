@@ -67,6 +67,31 @@ class ScanSecrets(unittest.TestCase):
         self.assertEqual(got, ["src/a.py:1:labeled_secret", "tests/test_a.py:1:labeled_secret:test"])
 
 
+class Placeholders(unittest.TestCase):
+    def test_placeholder_words_inside_a_value_do_not_hide_it(self):
+        got = scan({
+            "a.py": f'{PW} = "Zq81mockQ7xample"\n',
+            "b.py": "api_" + 'key = "9fKyourQ2Lr8sT"\n',
+            "c.py": f'{PW} = "/9fKq2Lr8sTmB"\n',
+            "d.env": "SECRET=/9fKq2Lr8sTmB\n",
+        })
+        self.assertEqual(got, ["a.py:1:labeled_secret", "b.py:1:labeled_secret",
+                               "c.py:1:labeled_secret", "d.env:1:labeled_secret"])
+
+    def test_whole_value_placeholders_and_path_keys_are_not(self):
+        got = scan({
+            "a.py": 'api_key = "<your-api-key>"\n'
+                    f'{PW} = "xxxxxxxx"\n'
+                    'token = "example-token-123"\n'
+                    'secret = "${SECRET_VALUE}"\n'
+                    f'{PW} = "********"\n'
+                    'api_key = "YOUR_API_KEY"\n'
+                    'token = "changeme"\n',
+            "b.yaml": "secret_path: /run/secrets/db_pass\ntoken_url: https://auth.local/oauth/token\n",
+        })
+        self.assertEqual(got, [])
+
+
 class KeyShapes(unittest.TestCase):
     def test_each_shape_is_caught_once(self):
         for value, slug in SHAPES.items():

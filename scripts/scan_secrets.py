@@ -28,11 +28,19 @@ SKIP_DIRS = {
 }
 # A labeled secret is a literal value, not code: `api_key = "..."` counts,
 # `client_secret: Option<String>` and `let secret = dir.join("keys")` do not.
-QUOTED = re.compile(r"(?i)\b" + LABEL + r"""["']?\s*[:=]\s*["']([^"'\s]{8,})["']""")
+QUOTED = re.compile(r"(?i)\b(" + LABEL + r""")["']?\s*[:=]\s*["']([^"'\s]{8,})["']""")
 # Config files also hold bare values: API_KEY=abc123... on a line of its own.
-BARE = re.compile(r"(?i)^\s*(?:export\s+)?[\"']?" + LABEL + r"""["']?\s*[:=]\s*([^\s"'#$<{\[][^\s"']{7,})\s*$""")
+BARE = re.compile(r"(?i)^\s*(?:export\s+)?[\"']?(" + LABEL + r""")["']?\s*[:=]\s*([^\s"'#$<{\[][^\s"']{7,})\s*$""")
 CONFIG_SUFFIX = {".env", ".ini", ".cfg", ".conf", ".properties", ".yaml", ".yml", ".toml"}
-PLACEHOLDER = re.compile(r"(?i)^(?:https?://|/|\./|~/)|example|sample|your|xxx|changeme|change_me|dummy|fake|mock|placeholder|redacted|<|\$\{|\$\(|\*\*\*|\.\.\.")
+# A placeholder is the whole value, not a word inside it: "your-key-here"
+# and "<token>" are placeholders, "Zq8mockQ7" is not.
+PLACEHOLDER = re.compile(
+    r"(?i)^(?:your[_-]?.*|<.*>|\$\{.*\}|\$\(.*\)|\*+|x{3,}|\.{3,}"
+    r"|(?:example|sample|dummy|fake|mock|placeholder|redacted|changeme|change_me|replace_?me)(?:[_.-].*)?)$"
+)
+# A key named for a location (token_url, secret_path) holds a URL or a path.
+LOCATION_KEY = re.compile(r"(?i)(url|uri|endpoint|path|file|dir|host)")
+LOCATION_VALUE = re.compile(r"(?i)^(?:[a-z][a-z0-9+.-]*://|/|\./|\.\./|~/)")
 # Fake keys belong in tests; a hit there is listed, but after the real ones.
 TEST_DIRS = {"test", "tests", "__tests__", "spec", "fixtures", "test-fixtures", "testdata", "__fixtures__"}
 TEST_NAME = re.compile(r"(?i)(^test_|_test\.|\.test\.|\.spec\.|_tests?\.rs$)")
@@ -50,8 +58,14 @@ def is_test(rel: str) -> bool:
 def labeled(line: str, config: bool) -> bool:
     for pattern in (QUOTED, BARE) if config else (QUOTED,):
         match = pattern.search(line)
-        if match and not PLACEHOLDER.search(match.group(1)):
-            return True
+        if not match:
+            continue
+        key, value = match.group(1), match.group(2)
+        if PLACEHOLDER.match(value):
+            continue
+        if LOCATION_KEY.search(key) and LOCATION_VALUE.match(value):
+            continue
+        return True
     return False
 
 
