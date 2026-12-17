@@ -85,11 +85,17 @@ def read_lines(path: Path):
         return []
 
 
+def anchor_of(root: Path) -> Path:
+    """Paths are printed relative to this: the root, or a file's folder."""
+    return root if root.is_dir() else root.parent
+
+
 def large_files(root: Path):
+    anchor = anchor_of(root)
     for path in iter_sources(root):
         lines = read_lines(path)
         if len(lines) >= LARGE_FILE:
-            rel = path.relative_to(root).as_posix()
+            rel = path.relative_to(anchor).as_posix()
             yield ("LARGE_FILE", rel, len(lines))
 
 
@@ -101,11 +107,12 @@ def duplicate_blocks(root: Path):
     """
     seen = {}  # window digest -> (file, first line) where it first appeared
     runs = []
+    anchor = anchor_of(root)
     for path in iter_sources(root):
-        if path.suffix.lower() in DUP_SKIP_SUFFIX or DUP_SKIP_DIRS & set(path.relative_to(root).parts):
+        if path.suffix.lower() in DUP_SKIP_SUFFIX or DUP_SKIP_DIRS & set(path.relative_to(anchor).parts):
             continue
         lines = read_lines(path)
-        rel = path.relative_to(root).as_posix()
+        rel = path.relative_to(anchor).as_posix()
         hits = []  # (line here, other file, line there), 1-based
         for i in range(len(lines) - LINE_BLOCK + 1):
             block = [ln.strip() for ln in lines[i : i + LINE_BLOCK]]
@@ -140,11 +147,15 @@ def git_churn(root: Path, limit: int = 15):
             [
                 "git",
                 "-C",
-                str(root),
+                str(anchor_of(root)),
                 "log",
                 "--since=90.days",
                 "--pretty=format:",
                 "--name-only",
+                # Only commits and paths under the scan root, named relative to it.
+                "--relative",
+                "--",
+                "." if root.is_dir() else root.name,
             ],
             capture_output=True,
             text=True,
@@ -177,9 +188,7 @@ def main():
         if not path.exists():
             print(f"missing: {path}", file=sys.stderr)
             return 2
-        path = path.resolve()
-        base = path if path.is_dir() else path.parent
-        all_findings.extend(scan(base))
+        all_findings.extend(scan(path.resolve()))
     def sort_key(item):
         kind, where, detail = item
         if kind == "LARGE_FILE":

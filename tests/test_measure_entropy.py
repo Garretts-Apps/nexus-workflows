@@ -1,4 +1,5 @@
 """measure_entropy.py: a copied block is one finding with both ranges, not one per line."""
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -45,6 +46,37 @@ class SkipDirsAreRelative(unittest.TestCase):
             out = subprocess.run([sys.executable, str(SCRIPT), "--report", str(repo)],
                                  capture_output=True, text=True, check=True).stdout
         self.assertIn("LARGE_FILE\tbig.py\t500", out)
+
+
+def measure(target, cwd=None):
+    return subprocess.run([sys.executable, str(SCRIPT), "--report", str(target)], cwd=cwd,
+                          capture_output=True, text=True, check=True).stdout.splitlines()
+
+
+class Targets(unittest.TestCase):
+    def test_a_file_argument_measures_only_that_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "a.py").write_text(BODY * 25, encoding="utf-8")
+            Path(tmp, "b.py").write_text(BODY * 25, encoding="utf-8")
+            got = measure(Path(tmp, "a.py"))
+        self.assertEqual(got, ["LARGE_FILE\ta.py\t500"])
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_churn_stays_inside_the_scan_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t.invalid",
+                   "-c", "commit.gpgsign=false"]
+            subprocess.run(git + ["init", "-q"], check=True)
+            for n in range(3):
+                for name in ("sub/a.py", "other/b.py"):
+                    Path(tmp, name).parent.mkdir(exist_ok=True)
+                    Path(tmp, name).write_text(f"x = {n}\n", encoding="utf-8")
+                subprocess.run(git + ["add", "-A"], check=True)
+                subprocess.run(git + ["commit", "-q", "-m", f"c{n}"], check=True)
+            churn = [line for line in measure(Path(tmp, "sub")) if line.startswith("GIT_CHURN")]
+            single = [line for line in measure(Path(tmp, "sub", "a.py")) if line.startswith("GIT_CHURN")]
+        self.assertEqual(churn, ["GIT_CHURN\ta.py\t3"])
+        self.assertEqual(single, ["GIT_CHURN\ta.py\t3"])
 
 
 if __name__ == "__main__":

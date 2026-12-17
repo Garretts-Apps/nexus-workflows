@@ -2,7 +2,7 @@
 """Report likely secret patterns in text files. Stdlib only; read-only.
 
 Prints path:line:label, and :test after it for hits in test files and
-fixtures, which are listed last.
+fixtures, which are listed last. Exits 0; with --ci, exits 1 on any finding.
 """
 import argparse
 import re
@@ -71,11 +71,13 @@ def labeled(line: str, config: bool) -> bool:
 
 def iter_files(root: Path):
     root = root.resolve()
-    for path in sorted(root.rglob("*")):
-        if not path.is_file() or path.is_symlink():
-            continue
-        if any(p in SKIP_DIRS for p in path.relative_to(root).parts):
-            continue
+    if root.is_file():
+        # A file argument is that file, not its folder.
+        candidates = [] if root.is_symlink() else [root]
+    else:
+        candidates = (p for p in sorted(root.rglob("*")) if p.is_file() and not p.is_symlink()
+                      and not any(part in SKIP_DIRS for part in p.relative_to(root).parts))
+    for path in candidates:
         try:
             if b"\0" in path.read_bytes()[:4096]:
                 continue
@@ -86,12 +88,14 @@ def iter_files(root: Path):
 
 def scan(root: Path):
     findings = []
+    root = root.resolve()
+    anchor = root if root.is_dir() else root.parent
     for path in iter_files(root):
         try:
             text = path.read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
-        rel = path.relative_to(root).as_posix()
+        rel = path.relative_to(anchor).as_posix()
         config, test = is_config(path), is_test(rel)
         for i, line in enumerate(text.splitlines(), 1):
             hits = [slug for slug, _ in key_hits(line)]
@@ -104,7 +108,8 @@ def scan(root: Path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--report", action="store_true")
+    parser.add_argument("--report", action="store_true", help="print and exit 0 (the default)")
+    parser.add_argument("--ci", action="store_true", help="exit 1 when anything is found")
     parser.add_argument("paths", nargs="*", type=Path)
     args = parser.parse_args()
     roots = args.paths or [Path.cwd()]
@@ -113,13 +118,11 @@ def main():
         if not root.exists():
             print(f"missing: {root}", file=sys.stderr)
             return 2
-        root = root.resolve()
-        base = root if root.is_dir() else root.parent
-        all_f.extend(scan(base))
+        all_f.extend(scan(root))
     # Real files first; test and fixture hits after, marked so.
     for test, rel, line, label in sorted(all_f):
         print(f"{rel}:{line}:{label}" + (":test" if test else ""))
-    return 0
+    return 1 if args.ci and all_f else 0
 
 
 if __name__ == "__main__":

@@ -56,7 +56,7 @@ Hooks: see `hooks/README.md`.
 From the kit root, or point them at any tree:
 
 - `python3 scripts/scan_slop.py --report .` for invisible Unicode, smart quotes and stray dashes. `--ci` exits 1 only on characters you can't see.
-- `python3 scripts/scan_secrets.py --report .` for key shapes and labeled secrets.
+- `python3 scripts/scan_secrets.py --report .` for key shapes and labeled secrets. `--ci` exits 1 when it finds any.
 - `python3 scripts/measure_entropy.py --report .` for big files, repeated blocks and churn.
 - `python3 scripts/lint_blocks.py <file.md>` for command blocks someone will paste: each must end with `# expect: <text>`. `/rehearse` takes it from there.
 

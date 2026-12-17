@@ -112,5 +112,24 @@ class SkipDirsAreRelative(unittest.TestCase):
         self.assertEqual(out.splitlines(), ["app.py:1:labeled_secret"])
 
 
+class Targets(unittest.TestCase):
+    def test_a_file_argument_scans_only_that_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("a.py", "b.py"):
+                Path(tmp, name).write_text(f'{PW} = "{VALUE}"\n', encoding="utf-8")
+            out = subprocess.run([sys.executable, str(SCRIPT), "--report", str(Path(tmp, "a.py"))],
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.splitlines(), ["a.py:1:labeled_secret"])
+
+    def test_ci_exits_1_on_findings_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clean = subprocess.run([sys.executable, str(SCRIPT), "--ci", tmp], capture_output=True, text=True)
+            Path(tmp, "a.py").write_text(f'{PW} = "{VALUE}"\n', encoding="utf-8")
+            dirty = subprocess.run([sys.executable, str(SCRIPT), "--ci", tmp], capture_output=True, text=True)
+            report = subprocess.run([sys.executable, str(SCRIPT), "--report", tmp], capture_output=True, text=True)
+        self.assertEqual((clean.returncode, dirty.returncode, report.returncode), (0, 1, 0))
+        self.assertIn("a.py:1:labeled_secret", dirty.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
