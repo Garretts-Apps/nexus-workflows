@@ -28,6 +28,8 @@ Drop `--dry-run` to turn them on. Remove a file from its folder to turn that gua
 | `screen_prompt.py` | UserPromptSubmit | Exit 2 when the prompt looks like it contains a credential |
 | `strip_invisible.py` | PostToolUse (write/edit) | Removes invisible Unicode from the file just written |
 
+`screen_prompt.py` imports its key shapes from `scripts/_secret_patterns.py` (shared with `scripts/scan_secrets.py`). Keep that module in the same folder as the hook or one folder above it; `--hooks` puts it in `hooks/`.
+
 Exit code `2` means deny (PreToolUse / UserPromptSubmit). PostToolUse hooks only add context; `strip_invisible.py` edits the file in place and always exits 0 on success.
 
 ## Tests

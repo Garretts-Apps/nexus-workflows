@@ -10,6 +10,23 @@ SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "scan_secrets.py"
 KEY = "sk-" + "q7Rm2vXc9LpT4wZb8NdK3hJs"
 PW = "pass" + "word"
 VALUE = "h4" * 6
+BODY = "q7Rm2vXc9LpT4wZb8NdK3hJsYt6"
+# One sample per key shape, each glued from parts; slug scan_secrets prints.
+SHAPES = {
+    "sk-" + "proj-" + BODY: "openai_project_key",
+    "sk-" + "ant-" + "api03-" + BODY: "anthropic_key",
+    "github" + "_pat_" + BODY: "github_token",
+    "gh" + "s_" + BODY: "github_token",
+    "gh" + "o_" + BODY: "github_token",
+    "gh" + "u_" + BODY: "github_token",
+    "gh" + "r_" + BODY: "github_token",
+    "sk" + "_live_" + BODY: "stripe_live_key",
+    "rk" + "_live_" + BODY: "stripe_live_key",
+    "xo" + "xb-" + "1234567890-" + BODY: "slack_token",
+    "xo" + "xp-" + "1234567890-" + BODY: "slack_token",
+    "AI" + "za" + "Sy" + "B" * 33: "google_api_key",
+    "-----BEGIN " + "ENCRYPTED PRIVATE" + " KEY-----": "private_key",
+}
 
 
 def scan(files):
@@ -48,6 +65,13 @@ class ScanSecrets(unittest.TestCase):
         line = f'token = "{VALUE}"\n'
         got = scan({"src/a.py": line, "tests/test_a.py": line})
         self.assertEqual(got, ["src/a.py:1:labeled_secret", "tests/test_a.py:1:labeled_secret:test"])
+
+
+class KeyShapes(unittest.TestCase):
+    def test_each_shape_is_caught_once(self):
+        for value, slug in SHAPES.items():
+            with self.subTest(slug=slug, value=value[:12]):
+                self.assertEqual(scan({"notes.txt": f"see {value} here\n"}), [f"notes.txt:1:{slug}"])
 
 
 class SkipDirsAreRelative(unittest.TestCase):

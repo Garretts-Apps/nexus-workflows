@@ -13,7 +13,8 @@ Layouts:
 
 --hooks (bwn only) also puts the guards where bwn finds them on its own,
 one event folder each: hooks/PreToolUse/guard_shell.py, guard_writes.py,
-hooks/UserPromptSubmit/screen_prompt.py, hooks/PostToolUse/strip_invisible.py.
+hooks/UserPromptSubmit/screen_prompt.py, hooks/PostToolUse/strip_invisible.py,
+plus hooks/_secret_patterns.py, which screen_prompt.py imports.
 That turns them on; leave it off and nothing runs until you wire it.
 
 It never deletes, and it never replaces a file you changed: a target that
@@ -35,6 +36,9 @@ BWN_EVENTS = {
     "screen_prompt.py": "UserPromptSubmit",
     "strip_invisible.py": "PostToolUse",
 }
+# Modules the hooks import. They go in hooks/ itself, one folder above the
+# guards, because bwn would run anything placed in an event folder.
+HOOK_HELPERS = ("_secret_patterns.py",)
 
 
 def destinations(layout, into):
@@ -59,6 +63,9 @@ def plan(layout, into, only, force, hooks=False):
     if hooks:
         for name, event in BWN_EVENTS.items():
             yield decide(KIT / "scripts" / name, into / "hooks" / event / name, force)
+        for name in HOOK_HELPERS:
+            if not (layout == "bwn" and "scripts" in only):  # else the scripts pass copies it
+                yield decide(KIT / "scripts" / name, into / "hooks" / name, force)
     for part in only:
         target_root = destinations(layout, into)[part]
         for src, rel in sources(part):

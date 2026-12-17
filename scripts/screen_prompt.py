@@ -3,16 +3,20 @@
 import json
 import re
 import sys
+from pathlib import Path
 
-PATTERNS = [
-    (r"\bsk-[A-Za-z0-9]{20,}\b", "API key shape (sk-)"),
-    (r"\bAKIA[0-9A-Z]{16}\b", "AWS access key id"),
-    (r"\bghp_[A-Za-z0-9]{20,}\b", "GitHub token"),
-    (r"\bgho_[A-Za-z0-9]{20,}\b", "GitHub OAuth token"),
-    (r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b", "Slack token shape"),
-    (r"(?i)-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", "private key block"),
-    (r"(?i)\b(password|api[_-]?key|secret|token)\s*[:=]\s*\S{8,}", "labeled secret"),
-]
+HERE = Path(__file__).resolve().parent
+# _secret_patterns.py sits beside this file, or one folder up when the
+# installer has put this file in hooks/UserPromptSubmit/.
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+try:
+    from _secret_patterns import key_hits
+except ImportError:
+    print(f"screen_prompt.py: _secret_patterns.py not found next to {HERE} or in its parent; prompts are not screened",
+          file=sys.stderr)
+    sys.exit(1)
+
+LABELED = re.compile(r"(?i)\b(password|api[_-]?key|secret|token)\s*[:=]\s*\S{8,}")
 
 
 def deny(msg):
@@ -28,9 +32,10 @@ def main():
     prompt = payload.get("prompt") or ""
     if not prompt.strip():
         sys.exit(0)
-    for pat, label in PATTERNS:
-        if re.search(pat, prompt):
-            deny(f"prompt may contain a credential ({label}); remove it and use env or a secret store")
+    for _, desc in key_hits(prompt):
+        deny(f"prompt may contain a credential ({desc}); remove it and use env or a secret store")
+    if LABELED.search(prompt):
+        deny("prompt may contain a credential (labeled secret); remove it and use env or a secret store")
     sys.exit(0)
 
 

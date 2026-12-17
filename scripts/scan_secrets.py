@@ -9,6 +9,10 @@ import re
 import sys
 from pathlib import Path
 
+# The key shapes live beside this file; -I runs drop the script's folder from sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _secret_patterns import LABEL, key_hits  # noqa: E402
+
 SKIP_DIRS = {
     ".git",
     "node_modules",
@@ -22,14 +26,6 @@ SKIP_DIRS = {
     "coverage",
     ".next",
 }
-# Shapes that are a key whatever surrounds them.
-PATTERNS = [
-    (r"\bsk-[A-Za-z0-9]{20,}\b", "api_key_shape"),
-    (r"\bAKIA[0-9A-Z]{16}\b", "aws_access_key"),
-    (r"\bghp_[A-Za-z0-9]{20,}\b", "github_token"),
-    (r"(?i)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", "private_key"),
-]
-LABEL = r"\w*(?:password|passwd|api[_-]?key|secret|token)\w*"
 # A labeled secret is a literal value, not code: `api_key = "..."` counts,
 # `client_secret: Option<String>` and `let secret = dir.join("keys")` do not.
 QUOTED = re.compile(r"(?i)\b" + LABEL + r"""["']?\s*[:=]\s*["']([^"'\s]{8,})["']""")
@@ -84,7 +80,7 @@ def scan(root: Path):
         rel = path.relative_to(root).as_posix()
         config, test = is_config(path), is_test(rel)
         for i, line in enumerate(text.splitlines(), 1):
-            hits = [label for pat, label in PATTERNS if re.search(pat, line)]
+            hits = [slug for slug, _ in key_hits(line)]
             if not hits and labeled(line, config):
                 hits.append("labeled_secret")
             for label in hits:

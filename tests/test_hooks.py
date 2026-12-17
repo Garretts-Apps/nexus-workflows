@@ -99,6 +99,14 @@ class ScreenPrompt(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("GitHub token", err)
 
+    def test_every_shared_shape_is_stopped(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_scan_secrets import SHAPES
+        for value in SHAPES:
+            with self.subTest(value=value[:12]):
+                code, _ = hook("screen_prompt.py", {"prompt": f"use {value} please"})
+                self.assertEqual(code, 2)
+
     def test_plain_prompt_passes(self):
         code, _ = hook("screen_prompt.py", {"prompt": "rename the token parser"})
         self.assertEqual(code, 0)

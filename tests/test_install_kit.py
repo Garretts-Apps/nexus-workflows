@@ -1,4 +1,5 @@
 """install_kit.py: dry runs write nothing, reruns are idempotent, your edits survive."""
+import json
 import subprocess
 import sys
 import tempfile
@@ -65,6 +66,23 @@ class InstallKit(unittest.TestCase):
             code, _, err = run("--layout", "claude", "--into", tmp, "--hooks")
             self.assertEqual(code, 2)
             self.assertIn("--hooks is for --layout bwn", err)
+
+    def test_installed_prompt_screen_still_blocks(self):
+        # screen_prompt.py imports _secret_patterns.py; alone in its event
+        # folder it must still find it, or every prompt goes through.
+        key = "gh" + "p_" + "a" * 30
+        with tempfile.TemporaryDirectory() as tmp:
+            run("--layout", "bwn", "--into", tmp, "--only", "skills", "--hooks")
+            got = files(tmp)
+            self.assertIn("hooks/_secret_patterns.py", got)
+            self.assertFalse([f for f in got if f.startswith("hooks/UserPromptSubmit/_")], got)
+            screen = Path(tmp, "hooks", "UserPromptSubmit", "screen_prompt.py")
+            out = subprocess.run([sys.executable, "-I", str(screen)], input=json.dumps({"prompt": key}),
+                                 capture_output=True, text=True)
+            self.assertEqual(out.returncode, 2, out.stderr)
+        with tempfile.TemporaryDirectory() as tmp:
+            run("--layout", "claude", "--into", tmp, "--only", "scripts")
+            self.assertIn(".claude/scripts/_secret_patterns.py", files(tmp))
 
     def test_bad_part_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
