@@ -26,7 +26,7 @@ Drop `--dry-run` to turn them on. Remove a file from its folder to turn that gua
 | `guard_shell.py` | PreToolUse (shell) | Blocks recursive deletes of root or home, force pushes to main, `git reset --hard`, `git clean -f` without `-n`, piping a download into a shell, disk formats |
 | `guard_writes.py` | PreToolUse (write/edit) | Blocks writes outside the session `cwd` |
 | `screen_prompt.py` | UserPromptSubmit | Exit 2 when the prompt looks like it contains a credential |
-| `strip_invisible.py` | PostToolUse (write/edit) | Removes invisible Unicode from the file just written |
+| `strip_invisible.py` | PostToolUse (write/edit) | Removes zero-width spaces, bidi controls and tag characters from the file just written. Keeps line endings, a leading BOM, and joiners inside emoji and Persian or Indic words |
 
 `screen_prompt.py` imports its key shapes from `scripts/_secret_patterns.py` (shared with `scripts/scan_secrets.py`). Keep that module in the same folder as the hook or one folder above it; `--hooks` puts it in `hooks/`.
 

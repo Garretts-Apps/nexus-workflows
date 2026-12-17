@@ -121,6 +121,31 @@ class StripInvisible(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertEqual(target.read_text(encoding="utf-8"), "x = 1\n")
 
+    def run_on(self, data: bytes) -> bytes:
+        # Bytes in and out, so no platform newline handling hides a change.
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "a.txt"
+            target.write_bytes(data)
+            code, err = hook("strip_invisible.py", {"cwd": tmp, "tool_input": {"file_path": "a.txt"}})
+            self.assertEqual(code, 0, err)
+            return target.read_bytes()
+
+    def test_keeps_crlf_and_a_leading_bom(self):
+        zwsp = chr(0x200B)
+        bom = chr(0xFEFF)
+        got = self.run_on((bom + "a" + zwsp + " = 1\r\nb" + bom + " = 2\r\n").encode("utf-8"))
+        self.assertEqual(got, (bom + "a = 1\r\nb = 2\r\n").encode("utf-8"))
+
+    def test_keeps_joiners_inside_emoji_and_scripts(self):
+        zwj, zwnj, zwsp = chr(0x200D), chr(0x200C), chr(0x2060)
+        family = chr(0x1F468) + zwj + chr(0x1F469) + zwj + chr(0x1F467)
+        heart_fire = chr(0x2764) + chr(0xFE0F) + zwj + chr(0x1F525)
+        persian = chr(0x0645) + chr(0x06CC) + zwnj + chr(0x062E) + chr(0x0648)
+        hindi = chr(0x0915) + chr(0x094D) + zwj + chr(0x0937)
+        text = " ".join([family, heart_fire, persian, hindi]) + "\n"
+        got = self.run_on((text + "fo" + zwj + "o" + zwsp + "\n").encode("utf-8"))
+        self.assertEqual(got, (text + "foo\n").encode("utf-8"))
+
     def test_leaves_files_alone_after_a_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "a.py"
