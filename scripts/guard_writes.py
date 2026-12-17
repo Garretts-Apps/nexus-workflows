@@ -66,7 +66,7 @@ def main():
     cwd_s = payload.get("cwd") or os.getcwd()
     cwd = Path(cwd_s)
     ti = payload.get("tool_input") or {}
-    fp = ti.get("file_path") or ti.get("path")
+    fp = ti.get("file_path") or ti.get("notebook_path") or ti.get("path")
     if not fp:
         sys.exit(0)
     path = Path(fp)

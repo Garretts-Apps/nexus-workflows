@@ -12,7 +12,7 @@
         ]
       },
       {
-        "matcher": "Write|Edit|write_file|edit_file",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file",
         "hooks": [
           {
             "type": "command",
@@ -35,7 +35,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit|write_file|edit_file",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|write_file|edit_file",
         "hooks": [
           {
             "type": "command",
