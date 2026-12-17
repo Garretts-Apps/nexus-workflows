@@ -50,5 +50,18 @@ class ScanSecrets(unittest.TestCase):
         self.assertEqual(got, ["src/a.py:1:labeled_secret", "tests/test_a.py:1:labeled_secret:test"])
 
 
+class SkipDirsAreRelative(unittest.TestCase):
+    def test_repo_under_a_build_folder_is_scanned(self):
+        # SKIP_DIRS applies inside the tree, not to the folders above it.
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp, "build", "repo")
+            (repo / "dist").mkdir(parents=True)
+            (repo / "app.py").write_text(f'{PW} = "{VALUE}"\n', encoding="utf-8")
+            (repo / "dist" / "app.py").write_text(f'{PW} = "{VALUE}"\n', encoding="utf-8")
+            out = subprocess.run([sys.executable, str(SCRIPT), "--report", str(repo)],
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertEqual(out.splitlines(), ["app.py:1:labeled_secret"])
+
+
 if __name__ == "__main__":
     unittest.main()

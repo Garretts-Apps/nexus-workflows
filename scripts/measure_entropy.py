@@ -61,7 +61,7 @@ def iter_sources(root: Path):
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.is_symlink():
             continue
-        if any(p in SKIP_DIRS for p in path.parts):
+        if any(p in SKIP_DIRS for p in path.relative_to(root).parts):
             continue
         if path.suffix.lower() not in TEXT_SUFFIX:
             continue

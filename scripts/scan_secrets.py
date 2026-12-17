@@ -64,7 +64,7 @@ def iter_files(root: Path):
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.is_symlink():
             continue
-        if any(p in SKIP_DIRS for p in path.parts):
+        if any(p in SKIP_DIRS for p in path.relative_to(root).parts):
             continue
         try:
             if b"\0" in path.read_bytes()[:4096]:

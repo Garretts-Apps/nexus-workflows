@@ -36,5 +36,16 @@ class DuplicateBlocks(unittest.TestCase):
         self.assertEqual(got, [])
 
 
+class SkipDirsAreRelative(unittest.TestCase):
+    def test_repo_under_an_out_folder_is_measured(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp, "out", "repo")
+            repo.mkdir(parents=True)
+            (repo / "big.py").write_text("x = 1\n" * 500, encoding="utf-8")
+            out = subprocess.run([sys.executable, str(SCRIPT), "--report", str(repo)],
+                                 capture_output=True, text=True, check=True).stdout
+        self.assertIn("LARGE_FILE\tbig.py\t500", out)
+
+
 if __name__ == "__main__":
     unittest.main()
