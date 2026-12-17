@@ -25,7 +25,7 @@ Drop `--dry-run` to turn them on. Remove a file from its folder to turn that gua
 | --- | --- | --- |
 | `guard_shell.py` | PreToolUse (shell) | Blocks recursive deletes of root or home, force pushes to main, `git reset --hard`, `git clean -f` without `-n`, piping or substituting a download into a shell or interpreter, disk formats. Splits the command on `;`, `&&`, `\|\|`, `\|` outside quotes and reads each part's own arguments after `sudo` or `env`, so a quoted `git push -f` in an `echo` passes. Text inside a heredoc is still read as commands |
 | `guard_writes.py` | PreToolUse (write/edit) | Blocks writes outside the session `cwd` |
-| `screen_prompt.py` | UserPromptSubmit | Exit 2 when the prompt looks like it contains a credential |
+| `screen_prompt.py` | UserPromptSubmit | Exit 2 on a known key shape, or a labeled value that looks literal (quoted with no spaces or parentheses, or a long random-looking word). Other labeled values (`token: undefined`, `password = getPassword()`) get a warning on stderr and exit 0 |
 | `strip_invisible.py` | PostToolUse (write/edit) | Removes zero-width spaces, bidi controls and tag characters from the file just written. Keeps line endings, a leading BOM, and joiners inside emoji and Persian or Indic words |
 
 `screen_prompt.py` imports its key shapes from `scripts/_secret_patterns.py` (shared with `scripts/scan_secrets.py`). Keep that module in the same folder as the hook or one folder above it; `--hooks` puts it in `hooks/`.

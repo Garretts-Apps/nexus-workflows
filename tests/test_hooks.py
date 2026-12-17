@@ -157,6 +157,23 @@ class ScreenPrompt(unittest.TestCase):
                 code, _ = hook("screen_prompt.py", {"prompt": f"use {value} please"})
                 self.assertEqual(code, 2)
 
+    def test_labeled_values_block_only_when_they_look_real(self):
+        pw = "pass" + "word"
+        cases = {
+            f'{pw} = "Zq81mQ7xT4"': 2,
+            "api" + "_key=Zq81mQ7xT4wLp2Rk9s": 2,
+            "token: undefined in the logs": 0,
+            f"{pw} = getPassword()": 0,
+            f'{pw} = "not a real one"': 0,
+            "set the secret: hello-world-again later": 0,
+        }
+        for prompt, want in cases.items():
+            with self.subTest(prompt=prompt):
+                code, err = hook("screen_prompt.py", {"prompt": prompt})
+                self.assertEqual(code, want, err)
+                if want == 0:
+                    self.assertIn("warning", err)
+
     def test_plain_prompt_passes(self):
         code, _ = hook("screen_prompt.py", {"prompt": "rename the token parser"})
         self.assertEqual(code, 0)
