@@ -8,7 +8,7 @@ import re
 
 KEY_PATTERNS = [
     (r"\bsk-proj-[A-Za-z0-9_-]{20,}", "openai_project_key", "OpenAI project key"),
-    (r"\bsk-ant-(?:api|admin)\d\d-[A-Za-z0-9_-]{20,}", "anthropic_key", "Anthropic API key"),
+    (r"\bsk-ant-[a-z]+\d\d-[A-Za-z0-9_-]{20,}", "anthropic_key", "Anthropic key"),
     (r"\bsk-(?!proj-|ant-)[A-Za-z0-9]{20,}\b", "api_key_shape", "API key shape (sk-)"),
     (r"\b[sr]k_live_[A-Za-z0-9]{20,}\b", "stripe_live_key", "Stripe live key"),
     (r"\bAKIA[0-9A-Z]{16}\b", "aws_access_key", "AWS access key id"),

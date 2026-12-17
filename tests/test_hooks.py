@@ -83,6 +83,19 @@ class GuardShell(unittest.TestCase):
         f"{CURL} -s {URL} | jq .": 0,
         f"{CURL} -s {URL} 2>&1 | tee log.txt": 0,
         "git push -u origin feature/x": 0,
+        # Heredoc bodies are data unless a shell reads them as its script.
+        "cat > notes.md <<'EOF'\nIt's done.\nEOF\ngit push -f origin main": 2,
+        "git commit -m \"$(cat <<'EOF'\nfix: don't crash\nEOF\n)\" && git reset --hard": 2,
+        f"cat <<EOF\n{RM} -rf /\nEOF": 0,
+        f"cat <<EOF\n$({RM} -rf /)\nEOF": 2,
+        f"cat <<'EOF'\n$({RM} -rf /)\nEOF": 0,
+        f"bash <<EOF\n{RM} -rf /\nEOF": 2,
+        f"sudo bash -s <<-'EOF'\n\t{RM} -rf ~\n\tEOF": 2,
+        "python3 - <<'EOF'\nprint(\"it's fine\")\nEOF": 0,
+        f'bash -lc "{CURL} -s {URL} {PIPE_SH}"': 2,
+        f"{CURL} -s {URL} | bash -lc 'echo hi'": 0,
+        'bash -lc "ls"': 0,
+        "sudo -u": 0,
     }
 
     def test_cases(self):
@@ -166,6 +179,9 @@ class ScreenPrompt(unittest.TestCase):
             f"{pw} = getPassword()": 0,
             f'{pw} = "not a real one"': 0,
             "set the secret: hello-world-again later": 0,
+            "api" + "_key = process.env.OPENAI_API_KEY": 0,
+            "token: refreshAccessTokenHandler": 0,
+            'secret = os.environ["JWT_SECRET"]': 0,
         }
         for prompt, want in cases.items():
             with self.subTest(prompt=prompt):

@@ -32,10 +32,12 @@ def entropy(word):
 
 
 def looks_real(quoted, bare):
-    """A quoted literal with no spaces or parens, or a long random-looking bare word."""
+    """A quoted literal with no spaces or parens, or a long random-looking bare token."""
     if quoted is not None:
         return len(quoted) >= 8 and not re.search(r"[\s()]", quoted)
-    if "(" in bare or ")" in bare or len(bare) < 16:
+    # Key alphabet only (no dots, brackets or $ as in process.env.X or
+    # os.environ["X"]), 16+ characters, and a digit (identifiers rarely have one).
+    if len(bare) < 16 or not re.fullmatch(r"[A-Za-z0-9+/=_-]+", bare) or not re.search(r"[0-9]", bare):
         return False
     classes = sum(bool(re.search(rx, bare)) for rx in (r"[a-z]", r"[A-Z]", r"[0-9]"))
     return classes >= 2 and entropy(bare) >= 3.5

@@ -15,6 +15,7 @@ BODY = "q7Rm2vXc9LpT4wZb8NdK3hJsYt6"
 SHAPES = {
     "sk-" + "proj-" + BODY: "openai_project_key",
     "sk-" + "ant-" + "api03-" + BODY: "anthropic_key",
+    "sk-" + "ant-" + "oat01-" + BODY: "anthropic_key",
     "github" + "_pat_" + BODY: "github_token",
     "gh" + "s_" + BODY: "github_token",
     "gh" + "o_" + BODY: "github_token",
